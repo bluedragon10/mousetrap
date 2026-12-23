@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mousetrap — Acoustic Deterrent Button</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-2: #1f242e;
+      --border: #2c3340;
+      --text: #f3f5f8;
+      --muted: #98a2b3;
+      --accent: #ef4444;
+      --accent-glow: rgba(239, 68, 68, 0.45);
+      --amber: #f59e0b;
+      --ok: #22c55e;
+      --btn-idle: #1c2029;
+      --btn-idle-top: #262c38;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at 50% 25%, #1c212c 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 28px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 4px rgba(152, 162, 179, 0.14);
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+
+    body.active .badge-dot {
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent), 0 0 0 4px rgba(239, 68, 68, 0.25);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .live-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9rem;
+    }
+
+    .live-pill .state {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    body.active .live-pill {
+      border-color: rgba(239, 68, 68, 0.6);
+    }
+
+    body.active .live-pill .state {
+      color: var(--accent);
+    }
+
+    /* Big Scare Button Stage */
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 40px 24px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    body.active .stage {
+      border-color: rgba(239, 68, 68, 0.5);
+      box-shadow: 0 0 60px rgba(239, 68, 68, 0.12) inset;
+    }
+
+    .btn-wrap {
+      position: relative;
+      width: 260px;
+      height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.active .ring.r1 { animation: pulse 1.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+    body.active .ring.r2 { animation: pulse 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.4s infinite; }
+    body.active .ring.r3 { animation: pulse 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.8s infinite; border-color: var(--amber); }
+
+    @keyframes pulse {
+      0% { transform: scale(0.92); opacity: 0.75; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    #scareBtn {
+      position: relative;
+      z-index: 2;
+      width: 230px;
+      height: 230px;
+      border-radius: 50%;
+      border: 6px solid #303848;
+      background: radial-gradient(circle at 35% 28%, var(--btn-idle-top), var(--btn-idle) 72%);
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow:
+        0 18px 38px rgba(0, 0, 0, 0.55),
+        0 6px 0 #101319,
+        inset 0 2px 10px rgba(255, 255, 255, 0.08);
+      transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    #scareBtn:hover {
+      border-color: #465166;
+    }
+
+    #scareBtn:active {
+      transform: translateY(4px) scale(0.97);
+      box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.6),
+        0 2px 0 #101319,
+        inset 0 2px 10px rgba(255, 255, 255, 0.06);
+    }
+
+    #scareBtn:focus-visible {
+      outline: 3px solid var(--amber);
+      outline-offset: 6px;
+    }
+
+    body.active #scareBtn {
+      border-color: var(--accent);
+      background: radial-gradient(circle at 35% 28%, #f87171, #dc2626 52%, #991b1b 100%);
+      box-shadow:
+        0 0 42px var(--accent-glow),
+        0 10px 28px rgba(0, 0, 0, 0.5),
+        0 6px 0 #641111,
+        inset 0 2px 14px rgba(255, 255, 255, 0.28);
+    }
+
+    #scareBtn svg {
+      width: 52px;
+      height: 52px;
+    }
+
+    .btn-label {
+      font-size: 1.65rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .btn-sub {
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.active .btn-sub {
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .scope-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .scope-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #visualizer {
+      width: 100%;
+      height: 86px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    /* Controls Grid */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .mode-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .mode-btn:hover {
+      border-color: #465166;
+    }
+
+    .mode-btn.selected {
+      border-color: var(--accent);
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    .mode-btn strong {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 3px;
+    }
+
+    .mode-btn span {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px 22px;
+    }
+
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .control-head output {
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .toggle-label input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .notice {
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: var(--muted);
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: 14px;
+      padding: 13px 16px;
+    }
+
+    .notice strong {
+      color: #fbbf24;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <span class="badge-dot" aria-hidden="true"></span>
+        <div>
+          <h1>Mousetrap</h1>
+          <div class="subtitle">High-frequency rodent deterrent button</div>
+        </div>
+      </div>
+      <div class="live-pill">
+        <span class="state" id="stateLabel">Standby</span>
+        <span id="freqDisplay">0.0 kHz</span>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div class="btn-wrap">
+        <span class="ring r1" aria-hidden="true"></span>
+        <span class="ring r2" aria-hidden="true"></span>
+        <span class="ring r3" aria-hidden="true"></span>
+        <button id="scareBtn" type="button" aria-pressed="false" aria-label="Activate scare frequency sound">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span class="btn-label" id="btnLabel">Scare</span>
+          <span class="btn-sub" id="btnSub">Press to blast</span>
+        </button>
+      </div>
+
+      <div class="scope-wrap">
+        <div class="scope-meta">
+          <span id="modeMeta">Mode: Rodent Sweep (17.0 – 21.5 kHz)</span>
+          <span id="timerMeta">Elapsed: 00:00</span>
+        </div>
+        <canvas id="visualizer"></canvas>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="modes" role="radiogroup" aria-label="Sound mode">
+        <button type="button" class="mode-btn selected" data-mode="sweep">
+          <strong>Rodent Sweep</strong>
+          <span>17.0 – 21.5 kHz</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="pulse">
+          <strong>Erratic Pulse</strong>
+          <span>15.0 – 22.0 kHz</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="warble">
+          <strong>Dual Warble</strong>
+          <span>14.0 – 21.0 kHz</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="test">
+          <strong>Speaker Test</strong>
+          <span>4.0 – 8.0 kHz (audible)</span>
+        </button>
+      </div>
+
+      <div class="controls-grid">
+        <label class="control">
+          <div class="control-head">
+            <span>Volume</span>
+            <output id="volOut">70%</output>
+          </div>
+          <input id="volSlider" type="range" min="5" max="100" value="70" />
+        </label>
+
+        <label class="control">
+          <div class="control-head">
+            <span>Min Frequency</span>
+            <output id="minFreqOut">17.0 kHz</output>
+          </div>
+          <input id="minFreqSlider" type="range" min="2000" max="20000" step="250" value="17000" />
+        </label>
+
+        <label class="control">
+          <div class="control-head">
+            <span>Max Frequency</span>
+            <output id="maxFreqOut">21.5 kHz</output>
+          </div>
+          <input id="maxFreqSlider" type="range" min="3000" max="22000" step="250" value="21500" />
+        </label>
+
+        <label class="control">
+          <div class="control-head">
+            <span>Sweep Speed</span>
+            <output id="speedOut">Fast (420 ms)</output>
+          </div>
+          <input id="speedSlider" type="range" min="120" max="1200" step="30" value="420" />
+        </label>
+      </div>
+
+      <div class="toggles">
+        <label class="toggle-label">
+          <input id="holdModeToggle" type="checkbox" />
+          Hold-to-scare mode (release to stop)
+        </label>
+        <span class="hint">Shortcuts: Space / Enter to toggle · Esc to stop</span>
+      </div>
+    </section>
+
+    <aside class="notice">
+      <strong>Speaker & safety note:</strong> Most phone and laptop speakers lose volume sharply above ~18–20 kHz, so use <em>Speaker Test</em> to verify audio output first. Keep high frequencies away from human ears at close range and away from pets (dogs, cats, birds, hamsters, or pet rodents). For persistent infestations, acoustic deterrents are rarely enough on their own—combine with sealing entry gaps and proper trapping.
+    </aside>
+  </main>
+
+  <script>
+    const PRESETS = {
+      sweep:  { label: 'Rodent Sweep', min: 17000, max: 21500, speed: 420 },
+      pulse:  { label: 'Erratic Pulse', min: 15000, max: 22000, speed: 150 },
+      warble: { label: 'Dual Warble', min: 14000, max: 21000, speed: 300 },
+      test:   { label: 'Speaker Test', min: 4000, max: 8000, speed: 600 }
+    };
+
+    const scareBtn = document.getElementById('scareBtn');
+    const btnLabel = document.getElementById('btnLabel');
+    const btnSub = document.getElementById('btnSub');
+    const stateLabel = document.getElementById('stateLabel');
+    const freqDisplay = document.getElementById('freqDisplay');
+    const modeMeta = document.getElementById('modeMeta');
+    const timerMeta = document.getElementById('timerMeta');
+    const volSlider = document.getElementById('volSlider');
+    const minFreqSlider = document.getElementById('minFreqSlider');
+    const maxFreqSlider = document.getElementById('maxFreqSlider');
+    const speedSlider = document.getElementById('speedSlider');
+    const volOut = document.getElementById('volOut');
+    const minFreqOut = document.getElementById('minFreqOut');
+    const maxFreqOut = document.getElementById('maxFreqOut');
+    const speedOut = document.getElementById('speedOut');
+    const holdModeToggle = document.getElementById('holdModeToggle');
+    const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+    const canvas = document.getElementById('visualizer');
+    const ctx2d = canvas.getContext('2d');
+
+    let selectedMode = 'sweep';
+    let audioCtx = null;
+    let masterGain = null;
+    let analyser = null;
+    let osc1 = null;
+    let osc2 = null;
+    let lfo = null;
+    let lfoGain = null;
+    let modTimer = null;
+    let rafId = null;
+    let isPlaying = false;
+    let currentFreq = 0;
+    let startTime = 0;
+
+    function clampHz(hz) {
+      const cap = audioCtx ? Math.min(22000, audioCtx.sampleRate * 0.48) : 22000;
+      return Math.max(100, Math.min(cap, hz));
+    }
+
+    function fmtKHz(hz) {
+      return `${(hz / 1000).toFixed(1)} kHz`;
+    }
+
+    function fmtTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function syncOutputs() {
+      let minV = Number(minFreqSlider.value);
+      let maxV = Number(maxFreqSlider.value);
+      if (minV >= maxV - 500) {
+        maxV = Math.min(22000, minV + 500);
+        maxFreqSlider.value = maxV;
+      }
+      volOut.textContent = `${volSlider.value}%`;
+      minFreqOut.textContent = fmtKHz(minV);
+      maxFreqOut.textContent = fmtKHz(maxV);
+      const sp = Number(speedSlider.value);
+      const tag = sp <= 240 ? 'Ultra' : sp <= 480 ? 'Fast' : sp <= 800 ? 'Medium' : 'Slow';
+      speedOut.textContent = `${tag} (${sp} ms)`;
+      const preset = PRESETS[selectedMode];
+      modeMeta.textContent = `Mode: ${preset.label} (${(minV / 1000).toFixed(1)} – ${(maxV / 1000).toFixed(1)} kHz)`;
+    }
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!isPlaying) drawIdle();
+    }
+
+    function drawIdle() {
+      const w = canvas.getBoundingClientRect().width || 300;
+      const h = canvas.getBoundingClientRect().height || 86;
+      ctx2d.clearRect(0, 0, w, h);
+      ctx2d.strokeStyle = '#2c3340';
+      ctx2d.lineWidth = 1.5;
+      ctx2d.beginPath();
+      ctx2d.moveTo(0, h / 2);
+      ctx2d.lineTo(w, h / 2);
+      ctx2d.stroke();
+    }
+
+    function drawLoop() {
+      if (!isPlaying) return;
+      const w = canvas.getBoundingClientRect().width || 300;
+      const h = canvas.getBoundingClientRect().height || 86;
+      ctx2d.clearRect(0, 0, w, h);
+
+      // Center guide
+      ctx2d.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx2d.lineWidth = 1;
+      ctx2d.beginPath();
+      ctx2d.moveTo(0, h / 2);
+      ctx2d.lineTo(w, h / 2);
+      ctx2d.stroke();
+
+      if (analyser) {
+        const buffer = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteTimeDomainData(buffer);
+
+        // Soft glow waveform
+        ctx2d.strokeStyle = '#ef4444';
+        ctx2d.lineWidth = 2.25;
+        ctx2d.beginPath();
+        const slice = w / buffer.length;
+        for (let i = 0; i < buffer.length; i++) {
+          const v = (buffer[i] - 128) / 128;
+          const x = i * slice;
+          const y = h / 2 + v * (h * 0.44);
+          if (i === 0) ctx2d.moveTo(x, y);
+          else ctx2d.lineTo(x, y);
+        }
+        ctx2d.stroke();
+
+        // Frequency spectrum indicator bar at bottom
+        const freqBuf = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(freqBuf);
+        const bars = 48;
+        const binStep = Math.floor(freqBuf.length / bars);
+        const bw = w / bars;
+        ctx2d.fillStyle = 'rgba(245, 158, 11, 0.35)';
+        for (let i = 0; i < bars; i++) {
+          const val = freqBuf[i * binStep] / 255;
+          const bh = val * (h * 0.42);
+          ctx2d.fillRect(i * bw + 1, h - bh, Math.max(1, bw - 2), bh);
+        }
+      }
+
+      const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+      timerMeta.textContent = `Elapsed: ${fmtTime(elapsedSec)}`;
+      freqDisplay.textContent = fmtKHz(currentFreq);
+      rafId = requestAnimationFrame(drawLoop);
+    }
+
+    function teardownModulation() {
+      clearInterval(modTimer);
+      modTimer = null;
+      if (lfo) { try { lfo.stop(); lfo.disconnect(); } catch (e) {} lfo = null; }
+      if (lfoGain) { try { lfoGain.disconnect(); } catch (e) {} lfoGain = null; }
+      if (osc2) { try { osc2.stop(); osc2.disconnect(); } catch (e) {} osc2 = null; }
+    }
+
+    function configureSound() {
+      if (!isPlaying || !audioCtx || !osc1 || !masterGain) return;
+      teardownModulation();
+
+      const minF = clampHz(Number(minFreqSlider.value));
+      const maxF = clampHz(Number(maxFreqSlider.value));
+      const speedMs = Number(speedSlider.value);
+      const vol = (Number(volSlider.value) / 100) * 0.9;
+      const now = audioCtx.currentTime;
+
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setTargetAtTime(vol, now, 0.02);
+
+      if (selectedMode === 'sweep' || selectedMode === 'test') {
+        osc1.type = selectedMode === 'test' ? 'triangle' : 'sine';
+        let goingUp = true;
+        osc1.frequency.setValueAtTime(minF, now);
+        currentFreq = minF;
+
+        const step = () => {
+          const t = audioCtx.currentTime;
+          const target = goingUp ? maxF : minF;
+          currentFreq = target;
+          osc1.frequency.cancelScheduledValues(t);
+          osc1.frequency.setValueAtTime(osc1.frequency.value, t);
+          osc1.frequency.linearRampToValueAtTime(target, t + speedMs / 1000);
+          goingUp = !goingUp;
+        };
+        step();
+        modTimer = setInterval(step, speedMs);
+      } else if (selectedMode === 'pulse') {
+        osc1.type = 'sawtooth';
+        let on = true;
+        const intervalMs = Math.max(90, Math.round(speedMs * 0.75));
+        const pulse = () => {
+          const t = audioCtx.currentTime;
+          const f = clampHz(minF + Math.random() * (maxF - minF));
+          currentFreq = f;
+          osc1.frequency.setValueAtTime(f, t);
+          const g = on ? vol : vol * 0.03;
+          masterGain.gain.cancelScheduledValues(t);
+          masterGain.gain.setTargetAtTime(g, t, 0.008);
+          on = !on;
+        };
+        pulse();
+        modTimer = setInterval(pulse, intervalMs);
+      } else if (selectedMode === 'warble') {
+        osc1.type = 'sine';
+        const center = (minF + maxF) / 2;
+        const depth = Math.max(300, (maxF - minF) / 2);
+        const lfoHz = Math.max(3, Math.min(22, 3500 / speedMs));
+        osc1.frequency.setValueAtTime(center, now);
+        currentFreq = center;
+
+        lfo = audioCtx.createOscillator();
+        lfoGain = audioCtx.createGain();
+        lfo.type = 'triangle';
+        lfo.frequency.setValueAtTime(lfoHz, now);
+        lfoGain.gain.setValueAtTime(depth, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc1.frequency);
+        lfo.start(now);
+
+        osc2 = audioCtx.createOscillator();
+        osc2.type = 'square';
+        osc2.frequency.setValueAtTime(clampHz(minF * 0.992), now);
+        const g2 = audioCtx.createGain();
+        g2.gain.setValueAtTime(0.28, now);
+        osc2.connect(g2);
+        g2.connect(masterGain);
+        osc2.start(now);
+
+        modTimer = setInterval(() => {
+          currentFreq = clampHz(center + Math.sin(Date.now() * 0.00628 * lfoHz) * depth);
+        }, 50);
+      }
+    }
+
+    function startScare() {
+      if (isPlaying) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) {
+        stateLabel.textContent = 'No Audio API';
+        return;
+      }
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.72;
+
+      masterGain.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      osc1 = audioCtx.createOscillator();
+      osc1.connect(masterGain);
+      osc1.start();
+
+      isPlaying = true;
+      startTime = Date.now();
+      document.body.classList.add('active');
+      scareBtn.setAttribute('aria-pressed', 'true');
+      btnLabel.textContent = 'Stop';
+      btnSub.textContent = holdModeToggle.checked ? 'Release to stop' : 'Broadcasting';
+      stateLabel.textContent = 'Active';
+
+      configureSound();
+      drawLoop();
+    }
+
+    function stopScare() {
+      if (!isPlaying) return;
+      isPlaying = false;
+      teardownModulation();
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+
+      if (audioCtx && masterGain) {
+        const now = audioCtx.currentTime;
+        try {
+          masterGain.gain.cancelScheduledValues(now);
+          masterGain.gain.setTargetAtTime(0.0001, now, 0.015);
+        } catch (e) {}
+        const o1 = osc1, mg = masterGain, an = analyser;
+        setTimeout(() => {
+          try { if (o1) { o1.stop(); o1.disconnect(); } } catch (e) {}
+          try { if (mg) mg.disconnect(); } catch (e) {}
+          try { if (an) an.disconnect(); } catch (e) {}
+        }, 65);
+      }
+
+      osc1 = null;
+      masterGain = null;
+      analyser = null;
+      currentFreq = 0;
+
+      document.body.classList.remove('active');
+      scareBtn.setAttribute('aria-pressed', 'false');
+      btnLabel.textContent = 'Scare';
+      btnSub.textContent = holdModeToggle.checked ? 'Hold to blast' : 'Press to blast';
+      stateLabel.textContent = 'Standby';
+      freqDisplay.textContent = '0.0 kHz';
+      timerMeta.textContent = 'Elapsed: 00:00';
+      drawIdle();
+    }
+
+    // Button interaction (toggle vs hold-to-scare)
+    scareBtn.addEventListener('click', (e) => {
+      if (holdModeToggle.checked) return;
+      if (isPlaying) stopScare();
+      else startScare();
+    });
+
+    scareBtn.addEventListener('pointerdown', () => {
+      if (!holdModeToggle.checked) return;
+      startScare();
+    });
+    const endHold = () => {
+      if (holdModeToggle.checked && isPlaying) stopScare();
+    };
+    window.addEventListener('pointerup', endHold);
+    window.addEventListener('pointercancel', endHold);
+
+    holdModeToggle.addEventListener('change', () => {
+      if (isPlaying) stopScare();
+      btnSub.textContent = holdModeToggle.checked ? 'Hold to blast' : 'Press to blast';
+    });
+
+    // Mode selection
+    modeBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        modeBtns.forEach((el) => el.classList.remove('selected'));
+        b.classList.add('selected');
+        selectedMode = b.dataset.mode;
+        const p = PRESETS[selectedMode];
+        minFreqSlider.value = p.min;
+        maxFreqSlider.value = p.max;
+        speedSlider.value = p.speed;
+        syncOutputs();
+        if (isPlaying) configureSound();
+      });
+    });
+
+    // Sliders
+    [volSlider, minFreqSlider, maxFreqSlider, speedSlider].forEach((el) => {
+      el.addEventListener('input', () => {
+        syncOutputs();
+        if (isPlaying) {
+          if (el === volSlider && selectedMode !== 'pulse' && masterGain && audioCtx) {
+            masterGain.gain.setTargetAtTime((Number(volSlider.value) / 100) * 0.9, audioCtx.currentTime, 0.02);
+          } else {
+            configureSound();
+          }
+        }
+      });
+    });
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape') {
+        stopScare();
+      } else if ((e.code === 'Space' || e.code === 'Enter') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'BUTTON') {
+        e.preventDefault();
+        if (holdModeToggle.checked) startScare();
+        else isPlaying ? stopScare() : startScare();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (holdModeToggle.checked && (e.code === 'Space' || e.code === 'Enter')) {
+        stopScare();
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    syncOutputs();
+    resizeCanvas();
+  </script>
+</body>
+</html>
